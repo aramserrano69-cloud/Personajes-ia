@@ -1,31 +1,48 @@
-name: Build APK
+
+name: Generar APK PersonajesIA
 
 on:
-  push:
-    branches: [ main, master ]
   workflow_dispatch:
+  push:
+    branches: [main, master]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Extraer proyecto
+        run: |
+          if [ -f "PersonajesIA-v1.2.zip" ]; then
+            mkdir -p source
+            unzip -q PersonajesIA-v1.2.zip -d source
+            echo "PROJECT_DIR=source" >> $GITHUB_ENV
+          else
+            echo "PROJECT_DIR=." >> $GITHUB_ENV
+          fi
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
 
       - name: Compilar APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle -p "$PROJECT_DIR" assembleDebug --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      - name: Entregar APK
+        uses: actions/upload-artifact@v4
         with:
-          name: PersonajesIA-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-  
+          name: PersonajesIA-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
 
